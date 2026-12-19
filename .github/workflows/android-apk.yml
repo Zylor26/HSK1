@@ -1,7 +1,8 @@
 name: Troll app – Android APK
 
 # Builds an installable APK on GitHub's own runners (no Expo account needed)
-# and uploads it as a downloadable artifact.
+# and publishes it as a GitHub Release so it can be downloaded straight on a phone:
+# https://github.com/<owner>/<repo>/releases/latest/download/troll-man-hinh.apk
 on:
   push:
     paths: ['app/**', '.github/workflows/android-apk.yml']
@@ -10,6 +11,9 @@ on:
 defaults:
   run:
     working-directory: app
+
+permissions:
+  contents: write
 
 jobs:
   apk:
@@ -52,3 +56,15 @@ jobs:
           name: troll-man-hinh-apk
           path: app/troll-man-hinh.apk
           retention-days: 30
+
+      - name: Publish APK as a GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Troll Màn Hình – APK build ${{ github.run_number }}
+          body: |
+            File APK để cài thử trên Android (chưa lên CH Play).
+            Tải `troll-man-hinh.apk` bên dưới, mở trên điện thoại và cho phép cài từ nguồn này.
+          files: app/troll-man-hinh.apk
+          make_latest: true
