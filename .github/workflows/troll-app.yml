@@ -1,0 +1,55 @@
+name: Troll app – EAS build
+
+on:
+  push:
+    paths: ['app/**', '.github/workflows/troll-app.yml']
+  pull_request:
+    paths: ['app/**']
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Nền tảng'
+        type: choice
+        options: [all, android, ios]
+        default: all
+      submit:
+        description: 'Tự nộp lên store sau khi build'
+        type: boolean
+        default: false
+
+defaults:
+  run:
+    working-directory: app
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+
+  build:
+    if: github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Build
+        run: eas build --platform ${{ inputs.platform }} --profile production --non-interactive ${{ inputs.submit && '--auto-submit' || '' }}
