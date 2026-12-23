@@ -13,7 +13,7 @@ Copy–paste trực tiếp vào App Store Connect và Google Play Console.
 | Danh mục phụ (iOS) | Trò chơi đố vui / Lifestyle (tùy chọn) |
 | Giá | Miễn phí |
 | Từ khóa iOS (≤100 ký tự) | `troll,prank,vỡ màn hình,crack screen,virus,hack,trêu bạn,đùa,kiến,giả lập,funny` |
-| URL chính sách quyền riêng tư | URL nơi bạn host file `store/privacy-policy.html` |
+| URL chính sách quyền riêng tư | https://zylor26.github.io/HSK1/privacy-policy.html (chỉ mở được sau khi bật GitHub Pages, xem README) |
 | URL hỗ trợ | Trang web/fanpage/email của bạn |
 
 ## Mô tả đầy đủ

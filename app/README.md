@@ -73,7 +73,13 @@ Muốn gửi file APK cho bạn bè cài thử thì dùng `--profile preview`.
 "android": { "package":          "com.tencongty.trollmanhinh" }
 ```
 
-Đưa file `store/privacy-policy.html` lên một địa chỉ công khai (GitHub Pages, Netlify, web riêng...). Nhớ thay `THAY_BANG_EMAIL_HO_TRO` bằng email hỗ trợ của bạn trước khi đăng.
+**Đăng trang chính sách quyền riêng tư** bằng GitHub Pages (workflow `.github/workflows/pages.yml`):
+
+1. Vào repo trên GitHub → **Settings → Pages → Build and deployment → Source**, chọn **GitHub Actions** (làm một lần).
+2. Thay `THAY_BANG_EMAIL_HO_TRO` trong `store/privacy-policy.html` bằng email hỗ trợ của bạn. Khi chưa thay, workflow chỉ cảnh báo chứ không đăng trang.
+3. Đưa thay đổi vào `main`, trang sẽ tự đăng. Muốn đăng lại thì chạy tay workflow **"Troll app – Trang chính sách (GitHub Pages)"** trong tab Actions.
+
+Link dự kiến: https://zylor26.github.io/HSK1/privacy-policy.html
 
 ```bash
 cd app
