@@ -1,0 +1,51 @@
+name: tmp ads check
+on:
+  push:
+    branches: [claude/project-thread-hbvqyl]
+    paths: ['.github/workflows/tmp-ads-check.yml']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install --clean
+        env: { CI: 1 }
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+        working-directory: app/android
+        env: { NODE_ENV: production }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          cat > /tmp/smoke.sh <<'S'
+          set -x
+          adb install -r android/app/build/outputs/apk/release/app-release.apk
+          adb logcat -c
+          adb shell monkey -p vn.trollmanhinh.app -c android.intent.category.LAUNCHER 1
+          sleep 40; adb exec-out screencap -p > /tmp/s1.png
+          for i in 1 2; do adb shell input tap 270 700; sleep 9; adb exec-out screencap -p > /tmp/p$i.png; adb shell input keyevent 4; sleep 8; adb exec-out screencap -p > /tmp/a$i.png; done
+          adb shell pidof vn.trollmanhinh.app && echo APP_ALIVE
+          adb shell dumpsys activity activities | grep -i "ResumedActivity" || true
+          adb logcat -d | grep -iE "Ads|FATAL|AndroidRuntime|ReactNativeJS|UserMessaging" | tail -60
+          S
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          working-directory: app
+          script: bash /tmp/smoke.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: /tmp/*.png, retention-days: 1 }
