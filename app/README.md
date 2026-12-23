@@ -18,7 +18,7 @@ App troll màn hình chạy trên **iOS và Android** từ một mã nguồn, vi
 - **Thoát bí mật:** giữ góc trên bên trái màn hình 1,5 giây (hoặc bấm nút Back trên Android).
 - Màn hình **"BỊ TROLL RỒI!"** để tiết lộ cú lừa (tắt được trong Cài đặt).
 - Âm thanh vẫn phát khi iPhone gạt chế độ im lặng. Âm thanh và rung đều tắt được.
-- Không quảng cáo, không cần mạng, **không thu thập dữ liệu**, không xin quyền nào ngoài rung.
+- **Quảng cáo AdMob:** banner ở trang chủ và quảng cáo toàn màn hình sau khi thoát trò, không bao giờ chen vào lúc đang troll. Mất mạng vẫn chơi được bình thường.
 - Mọi âm thanh và icon đều do script trong repo tự tạo ra, **không vướng bản quyền**.
 
 ## Cấu trúc
@@ -27,14 +27,16 @@ App troll màn hình chạy trên **iOS và Android** từ một mã nguồn, vi
 app/
 ├── app.json              # Cấu hình app: tên, bundle ID, icon, quyền, privacy manifest iOS
 ├── eas.json              # Cấu hình build và submit EAS
+├── ads.config.json       # Mọi ID AdMob (đang là ID thử của Google)
+├── plugins/              # Đưa ID AdMob vào bản build iOS và Android
 ├── src/app/              # Các màn hình (Expo Router)
 │   ├── index.tsx         #   Trang chủ: lưới chọn trò
 │   ├── settings.tsx      #   Cài đặt
 │   ├── about.tsx         #   Giới thiệu và quyền riêng tư
 │   └── prank/[id].tsx    #   Chạy trò: đếm ngược → trò → "Bị troll rồi!"
 ├── src/pranks/           # 6 trò troll
-├── src/components/       # Reveal, SecretExit, KeepAwake
-├── src/lib/              # Cài đặt (lưu cục bộ), âm thanh, rung, danh sách trò
+├── src/components/       # Reveal, SecretExit, KeepAwake, AdBanner
+├── src/lib/              # Cài đặt (lưu cục bộ), âm thanh, rung, danh sách trò, quảng cáo (ads/)
 ├── assets/               # Icon, splash, âm thanh, ảnh cho store
 ├── scripts/              # gen-sounds.js, gen-icons.js
 └── store/                # Nội dung đăng store, chính sách quyền riêng tư
@@ -55,6 +57,28 @@ npx eas-cli@latest build --profile development --platform android   # hoặc ios
 ```
 
 Muốn gửi file APK cho bạn bè cài thử thì dùng `--profile preview`.
+
+## 💰 Quảng cáo AdMob
+
+- **Trong Expo Go quảng cáo tự tắt**, vì Expo Go không có sẵn thư viện AdMob. App vẫn chạy bình thường. Muốn thấy quảng cáo thử thì cài bản build (`--profile development` hoặc `preview`).
+- **Tần suất** chỉnh trong `src/lib/ads/frequency.ts`: quảng cáo toàn màn hình hiện sau ít nhất 2 lần chơi trò và cách lần trước ít nhất 3 phút.
+- `ads.config.json` đang chứa **ID thử của Google**: có quảng cáo mẫu nhưng không ra tiền. Bản chạy bằng `expo start` luôn dùng quảng cáo thử, kể cả khi đã điền ID thật.
+
+### Việc cần làm trên AdMob
+
+1. Tạo tài khoản ở https://admob.google.com, điền thông tin thanh toán và chờ Google xác minh.
+2. **Apps → Add app**, thêm 2 app: một cho Android, một cho iOS. Chưa lên store thì chọn "No" ở câu hỏi app đã có trên store chưa.
+3. Trong mỗi app, tạo 2 đơn vị quảng cáo (**Ad units**): một **Banner** và một **Interstitial**.
+4. Chép ID vào `ads.config.json`. `appId` có dấu `~`; `banner` và `interstitial` có dấu `/`. Build lại app sau khi đổi, vì `appId` nằm trong phần native.
+5. **Privacy & messaging**: tạo thông báo GDPR (châu Âu, Anh) và thông báo cho các bang của Mỹ, chọn cả 2 app rồi bấm Publish. App tự hiện các thông báo này cho người dùng ở những nơi bắt buộc.
+6. Sau khi app lên store: vào AdMob **liên kết app với trang store**. Google duyệt app, thường 2–3 ngày; trong lúc đó quảng cáo có thể bị giới hạn.
+7. **app-ads.txt**: AdMob → Apps → app-ads.txt, chép dòng Google đưa vào file `app-ads.txt` ở **thư mục gốc** của tên miền khai trên store.
+
+⚠️ Đừng tự bấm vào quảng cáo thật của mình. Google có thể khóa tài khoản AdMob vì việc đó.
+
+### Vì sao `NSPrivacyTracking` là `false`
+
+Apple coi manifest là không hợp lệ khi `NSPrivacyTracking` là `true` mà danh sách tên miền theo dõi để trống ([TN3181](https://developer.apple.com/documentation/technotes/tn3181-debugging-invalid-privacy-manifest)). App không tự gọi tên miền theo dõi nào, còn SDK của Google có manifest riêng, nên app chỉ khai các loại dữ liệu mà quảng cáo thu thập. Việc xin phép theo dõi vẫn được thực hiện, và mục *App Privacy* vẫn phải khai "Used to Track You".
 
 ## 🚀 Đưa lên store (từng bước)
 
@@ -105,7 +129,7 @@ npm run submit:ios             # tải lên App Store Connect / TestFlight
 ```
 
 - Lần đầu chạy `submit:ios`, EAS sẽ tự tạo app trên App Store Connect nếu chưa có. Sau đó ghi `ascAppId` (Apple ID dạng số của app) vào `eas.json` để các lần sau không bị hỏi lại.
-- Trên App Store Connect: điền mô tả, từ khóa, ảnh chụp, *App Privacy* ("Data Not Collected"), *Age Rating* và **App Review Notes**, đều lấy từ `store/listing-vi.md`. Sau đó chọn bản build và bấm **Submit for Review**.
+- Trên App Store Connect: điền mô tả, từ khóa, ảnh chụp, *App Privacy*, *Age Rating* và **App Review Notes**, đều lấy từ `store/listing-vi.md`. Sau đó chọn bản build và bấm **Submit for Review**.
 
 ### 3. Ảnh chụp màn hình
 

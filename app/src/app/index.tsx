@@ -1,11 +1,15 @@
-import { Link, router } from 'expo-router';
+import { Link, router, useFocusEffect } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AdBanner } from '../components/AdBanner';
+import { onHomeFocus, useAds } from '../lib/ads';
 import { PRANKS } from '../lib/pranks';
 import { useSettings } from '../lib/settings';
 
 export default function Home() {
   const { settings } = useSettings();
+  const { consentPending } = useAds();
+  useFocusEffect(onHomeFocus);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -25,6 +29,7 @@ export default function Home() {
         {PRANKS.map((p) => (
           <Pressable
             key={p.id}
+            disabled={consentPending}
             style={({ pressed }) => [styles.card, { borderColor: p.color }, pressed && { transform: [{ scale: 0.97 }] }]}
             onPress={() => router.push({ pathname: '/prank/[id]', params: { id: p.id } })}
           >
@@ -51,6 +56,7 @@ export default function Home() {
           Giới thiệu & Quyền riêng tư
         </Link>
       </ScrollView>
+      <AdBanner />
     </SafeAreaView>
   );
 }

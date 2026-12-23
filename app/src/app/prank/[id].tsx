@@ -6,6 +6,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { KeepAwake } from '../../components/KeepAwake';
 import { Reveal } from '../../components/Reveal';
 import { SecretExit } from '../../components/SecretExit';
+import { onPrankOpened, onPrankPlayed } from '../../lib/ads';
 import { getPrank, PrankId } from '../../lib/pranks';
 import { useSettings } from '../../lib/settings';
 import AntsScreen from '../../pranks/AntsScreen';
@@ -42,6 +43,11 @@ export default function PrankRunner() {
   const finish = useCallback(() => {
     if (settings.reveal) setPhase('reveal');
   }, [settings.reveal]);
+
+  useEffect(onPrankOpened, []);
+  useEffect(() => {
+    if (phase === 'running') onPrankPlayed();
+  }, [phase]);
 
   useEffect(() => {
     if (phase !== 'countdown') return;
