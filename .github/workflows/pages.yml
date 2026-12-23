@@ -1,0 +1,53 @@
+name: Troll app – Trang chính sách (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/store/privacy-policy.html', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v7
+      # Không đăng trang công khai khi email liên hệ vẫn là chỗ trống.
+      - id: check
+        run: |
+          if grep -q 'THAY_BANG_' app/store/privacy-policy.html; then
+            echo "::warning file=app/store/privacy-policy.html::Chưa điền email hỗ trợ nên chưa đăng trang."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.ready == 'true'
+        run: |
+          mkdir _site
+          cp app/store/privacy-policy.html _site/
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: prepare
+    if: needs.prepare.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}privacy-policy.html
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
